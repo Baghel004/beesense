@@ -26,3 +26,7 @@ dist/
 
 # Debug
 npm-debug.log*
+
+# Wrangler local dev
+cloudflare-worker/.dev.vars
+cloudflare-worker/.wrangler/
