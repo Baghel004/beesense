@@ -19,9 +19,11 @@ interface RecordingsTableProps {
   files: WAVFile[];
   loading: boolean;
   limit?: number;
+  /** True total from /api/stats; `files` is only the newest 100 */
+  totalCount?: number;
 }
 
-export function RecordingsTable({ files, loading, limit }: RecordingsTableProps) {
+export function RecordingsTable({ files, loading, limit, totalCount }: RecordingsTableProps) {
   const [playing, setPlaying] = useState<string | null>(null);
   const [audio, setAudio] = useState<HTMLAudioElement | null>(null);
   const [zipProgress, setZipProgress] = useState<{ done: number; total: number } | null>(null);
@@ -96,7 +98,13 @@ export function RecordingsTable({ files, loading, limit }: RecordingsTableProps)
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center justify-between text-base">
-          <span>{limit ? "Recent Recordings" : `All Recordings (${files.length})`}</span>
+          <span>
+            {limit
+              ? "Recent Recordings"
+              : totalCount !== undefined && totalCount > files.length
+                ? `All Recordings (${totalCount.toLocaleString("en-IN")}) · showing newest ${files.length}`
+                : `All Recordings (${(totalCount ?? files.length).toLocaleString("en-IN")})`}
+          </span>
           {!limit && !loading && files.length > 0 && (
             <Button
               variant="outline"

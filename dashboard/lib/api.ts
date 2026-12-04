@@ -19,6 +19,22 @@ export interface WAVFile {
   uploaded: string;
 }
 
+export interface DeviceStats {
+  deviceId: string;
+  wavCount: number;
+  wavBytes: number;
+  readingCount: number;
+  lastWavAt: string | null;
+  lastReadingAt: string | null;
+  lastLogAt: string | null;
+  /** Newest of reading / WAV / log upload — the device's heartbeat */
+  lastSeen: string | null;
+  serverTime: string;
+}
+
+/** Device posts logs every 30 s and a reading every 2 min while running */
+export const ONLINE_THRESHOLD_MS = 10 * 60 * 1000;
+
 export interface HealthStatus {
   ok: boolean;
   service: string;
@@ -57,6 +73,20 @@ export async function fetchFiles(): Promise<WAVFile[]> {
 
 export async function fetchAllFiles(): Promise<WAVFile[]> {
   return apiFetch(`/api/files/all?device=${DEVICE_ID}`);
+}
+
+export async function fetchStats(): Promise<DeviceStats> {
+  return apiFetch(`/api/stats?device=${DEVICE_ID}`);
+}
+
+/** Online if the device uploaded anything within ONLINE_THRESHOLD_MS. Uses the
+ *  server's clock so a skewed browser clock can't flip the status. */
+export function isDeviceOnline(stats: DeviceStats | null): boolean {
+  if (!stats?.lastSeen) return false;
+  const seen = new Date(stats.lastSeen).getTime();
+  const now = new Date(stats.serverTime).getTime();
+  if (isNaN(seen) || isNaN(now)) return false;
+  return now - seen < ONLINE_THRESHOLD_MS;
 }
 
 export function getDownloadUrl(key: string): string {

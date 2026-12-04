@@ -5,17 +5,21 @@ import { StatCard } from "@/components/stat-card";
 import { DeviceStatus } from "@/components/device-status";
 import { SensorCharts } from "@/components/sensor-charts";
 import { RecordingsTable } from "@/components/recordings-table";
-import { fetchSensorData, fetchFiles } from "@/lib/api";
+import { fetchSensorData, fetchFiles, fetchStats } from "@/lib/api";
 import { usePolling } from "@/lib/use-polling";
 
 export default function OverviewPage() {
   const sensorFetcher = useCallback(() => fetchSensorData(100), []);
   const filesFetcher = useCallback(() => fetchFiles(), []);
+  const statsFetcher = useCallback(() => fetchStats(), []);
 
   const { data: readings, loading: rl } = usePolling(sensorFetcher, 30000);
   const { data: files, loading: fl } = usePolling(filesFetcher, 30000);
+  const { data: stats, loading: sl } = usePolling(statsFetcher, 30000);
 
   const latest = readings?.length ? readings[readings.length - 1] : null;
+  // Only show skeletons on first load, not on every 30 s refresh
+  const statsLoading = sl && !stats;
 
   return (
     <div className="space-y-6">
@@ -43,12 +47,12 @@ export default function OverviewPage() {
         />
         <StatCard
           title="Recordings"
-          value={files ? String(files.length) : "—"}
+          value={stats ? stats.wavCount.toLocaleString("en-IN") : "—"}
           subtitle="Total WAV files"
           icon={<MicIcon />}
-          loading={fl}
+          loading={statsLoading}
         />
-        <DeviceStatus latestReading={latest} loading={rl} />
+        <DeviceStatus stats={stats} latestReading={latest} loading={statsLoading} />
       </div>
 
       <SensorCharts readings={readings ?? []} loading={rl} />

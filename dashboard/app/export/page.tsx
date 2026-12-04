@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/table";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  fetchSensorData,
+  fetchStats,
   fetchAllFiles,
   getExportCsvUrl,
   getExportJsonUrl,
@@ -28,10 +28,14 @@ import {
 import { usePolling } from "@/lib/use-polling";
 
 export default function ExportPage() {
-  const sensorFetcher = useCallback(() => fetchSensorData(1000), []);
+  // Only the count is shown here — /api/stats gives the true total without
+  // downloading every reading (the old fetchSensorData(1000) capped it and
+  // took minutes).
+  const statsFetcher = useCallback(() => fetchStats(), []);
   const filesFetcher = useCallback(() => fetchAllFiles(), []);
 
-  const { data: readings, loading: rl } = usePolling(sensorFetcher, 60000);
+  const { data: stats, loading: sl } = usePolling(statsFetcher, 60000);
+  const rl = sl && !stats;
   const { data: files, loading: fl } = usePolling(filesFetcher, 60000);
 
   const totalSize = files?.reduce((sum, f) => sum + f.size, 0) ?? 0;
@@ -56,7 +60,7 @@ export default function ExportPage() {
             {rl ? (
               <Skeleton className="h-5 w-12" />
             ) : (
-              <Badge variant="secondary">{readings?.length ?? 0}</Badge>
+              <Badge variant="secondary">{(stats?.readingCount ?? 0).toLocaleString("en-IN")}</Badge>
             )}
           </div>
 

@@ -3,21 +3,25 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { type SensorReading, timeAgo, formatTimestamp, getDeviceId } from "@/lib/api";
+import {
+  type DeviceStats,
+  type SensorReading,
+  timeAgo,
+  formatTimestamp,
+  getDeviceId,
+  isDeviceOnline,
+} from "@/lib/api";
 
 interface DeviceStatusProps {
+  stats: DeviceStats | null;
   latestReading: SensorReading | null;
   loading: boolean;
 }
 
-export function DeviceStatus({ latestReading, loading }: DeviceStatusProps) {
-  const isOnline = (() => {
-    if (!latestReading) return false;
-    const ts = latestReading.stored_at || latestReading.timestamp;
-    const d = new Date(ts.replace(" ", "T"));
-    if (isNaN(d.getTime())) return false;
-    return Date.now() - d.getTime() < 15 * 60 * 1000;
-  })();
+export function DeviceStatus({ stats, latestReading, loading }: DeviceStatusProps) {
+  // Status comes from the device's heartbeat (newest reading, WAV, or log
+  // upload), not just the last sensor reading.
+  const isOnline = isDeviceOnline(stats);
 
   return (
     <Card>
@@ -37,16 +41,12 @@ export function DeviceStatus({ latestReading, loading }: DeviceStatusProps) {
         <Row label="Device ID" value={getDeviceId()} loading={false} />
         <Row
           label="Last Seen"
-          value={latestReading ? timeAgo(latestReading.stored_at || latestReading.timestamp) : "—"}
+          value={stats?.lastSeen ? timeAgo(stats.lastSeen) : "—"}
           loading={loading}
         />
         <Row
           label="Last Recording"
-          value={
-            latestReading
-              ? formatTimestamp(latestReading.stored_at || latestReading.timestamp)
-              : "—"
-          }
+          value={stats?.lastWavAt ? formatTimestamp(stats.lastWavAt) : "—"}
           loading={loading}
         />
         <Row
